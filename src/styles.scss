@@ -415,3 +415,14 @@ body {
   gap: 16px;
   margin-bottom: 16px;
 }
+// Settings
+.toggle-row {
+  margin-bottom: 20px;
+
+  .toggle-hint {
+    font-size: 0.8rem;
+    color: #888;
+    margin: 8px 0 0;
+    max-width: 480px;
+  }
+}

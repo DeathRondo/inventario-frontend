@@ -1,0 +1,93 @@
+<div class="page-container">
+  <div class="page-header">
+    <h1 class="page-title">Configuración</h1>
+  </div>
+
+  @if (loading()) {
+    <p>Cargando configuración...</p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()">
+
+      <!-- Datos del negocio -->
+      <mat-card class="form-card mb-3">
+        <mat-card-header>
+          <mat-card-title>Datos del negocio</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="flex-2">
+              <mat-label>Nombre del negocio</mat-label>
+              <input matInput formControlName="business_name" />
+              <mat-icon matSuffix>store</mat-icon>
+              @if (form.get('business_name')?.hasError('required')) {
+                <mat-error>El nombre es requerido</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Moneda</mat-label>
+              <mat-select formControlName="currency">
+                @for (c of currencies; track c.code) {
+                  <mat-option [value]="c.code">{{ c.label }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Notificaciones -->
+      <mat-card class="form-card mb-3">
+        <mat-card-header>
+          <mat-card-title>Notificaciones por email</mat-card-title>
+          <mat-card-subtitle>
+            Controla los avisos automáticos del sistema
+          </mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="toggle-row">
+            <mat-slide-toggle formControlName="notifications_enabled">
+              Activar notificaciones por email
+            </mat-slide-toggle>
+            <p class="toggle-hint">
+              Si está desactivado, no se enviará ningún correo automático
+              (alertas de stock, cambios de órdenes, resúmenes).
+            </p>
+          </div>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Frecuencia del resumen de stock bajo</mat-label>
+            <mat-select formControlName="digest_frequency">
+              <mat-option value="daily">Diario (8:00 AM)</mat-option>
+              <mat-option value="weekly">Semanal (lunes 8:00 AM)</mat-option>
+              <mat-option value="never">Nunca</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Correos adicionales para alertas</mat-label>
+            <input matInput formControlName="alert_emails"
+                   placeholder="correo1@ejemplo.com, correo2@ejemplo.com" />
+            <mat-icon matSuffix>alternate_email</mat-icon>
+            <mat-hint>
+              Separados por coma. Los administradores activos siempre reciben las alertas.
+            </mat-hint>
+          </mat-form-field>
+        </mat-card-content>
+      </mat-card>
+
+      @if (error()) {
+        <p class="error-message">{{ error() }}</p>
+      }
+
+      <div class="form-actions">
+        <button mat-raised-button color="primary" type="submit"
+                [disabled]="form.invalid || saving()">
+          <mat-icon>save</mat-icon>
+          {{ saving() ? 'Guardando...' : 'Guardar configuración' }}
+        </button>
+      </div>
+
+    </form>
+  }
+</div>

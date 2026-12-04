@@ -23,6 +23,8 @@ export const routes: Routes = [
           import('./features/stock-movements/movements.routes').then(m => m.MOVEMENTS_ROUTES) },
       { path: 'suppliers', loadChildren: () =>
           import('./features/suppliers/suppliers.routes').then(m => m.SUPPLIERS_ROUTES) },
+      { path: 'settings', loadChildren: () =>
+          import('./features/settings/settings.routes').then(m => m.SETTINGS_ROUTES) },
       { path: 'purchase-orders', loadChildren: () =>
           import('./features/purchase-orders/purchase-orders.route')
         .then(m => m.PURCHASE_ORDERS_ROUTES) },
