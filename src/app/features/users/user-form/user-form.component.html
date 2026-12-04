@@ -1,0 +1,114 @@
+<div class="page-container">
+  <mat-card class="form-card">
+    <mat-card-header>
+      <mat-card-title>
+        {{ isEdit() ? 'Editar usuario' : 'Nuevo usuario' }}
+      </mat-card-title>
+      <mat-card-subtitle>
+        {{ isEdit()
+          ? 'Modifica los datos del usuario. Deja la contraseña en blanco para no cambiarla.'
+          : 'Completa los datos para crear un nuevo usuario en el sistema.' }}
+      </mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="submit()">
+
+        <!-- Nombre y Email -->
+        <div class="form-row">
+          <mat-form-field appearance="outline">
+            <mat-label>Nombre completo</mat-label>
+            <input matInput formControlName="name"
+                   placeholder="Ej: Juan Pérez" />
+            <mat-icon matSuffix>person</mat-icon>
+            @if (form.get('name')?.hasError('required')) {
+              <mat-error>El nombre es requerido</mat-error>
+            }
+            @if (form.get('name')?.hasError('maxlength')) {
+              <mat-error>El nombre no puede superar los 255 caracteres</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Correo electrónico</mat-label>
+            <input matInput formControlName="email" type="email"
+                   placeholder="Ej: juan@empresa.com" />
+            <mat-icon matSuffix>email</mat-icon>
+            @if (form.get('email')?.hasError('required')) {
+              <mat-error>El email es requerido</mat-error>
+            }
+            @if (form.get('email')?.hasError('email')) {
+              <mat-error>Ingresa un email válido</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <!-- Rol -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Rol</mat-label>
+          <mat-select formControlName="role">
+            <mat-option value="admin">
+              <div class="role-option">
+                <mat-icon>admin_panel_settings</mat-icon>
+                <div>
+                  <div class="role-name">Administrador</div>
+                  <div class="role-desc">Acceso total al sistema</div>
+                </div>
+              </div>
+            </mat-option>
+            <mat-option value="operator">
+              <div class="role-option">
+                <mat-icon>person</mat-icon>
+                <div>
+                  <div class="role-name">Operador</div>
+                  <div class="role-desc">Registro de movimientos y consulta de productos</div>
+                </div>
+              </div>
+            </mat-option>
+          </mat-select>
+          @if (form.get('role')?.hasError('required')) {
+            <mat-error>El rol es requerido</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-divider class="my-divider" />
+
+        <!-- Contraseña -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>
+            {{ isEdit() ? 'Nueva contraseña (opcional)' : 'Contraseña' }}
+          </mat-label>
+          <input matInput formControlName="password"
+                 [type]="hidePassword() ? 'password' : 'text'"
+                 placeholder="{{ isEdit() ? 'Dejar en blanco para no cambiar' : 'Mínimo 8 caracteres' }}" />
+          <button mat-icon-button matSuffix type="button"
+                  (click)="hidePassword.set(!hidePassword())">
+            <mat-icon>{{ hidePassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+          @if (form.get('password')?.hasError('required')) {
+            <mat-error>La contraseña es requerida</mat-error>
+          }
+          @if (form.get('password')?.hasError('minlength')) {
+            <mat-error>La contraseña debe tener al menos 8 caracteres</mat-error>
+          }
+        </mat-form-field>
+
+        @if (error()) {
+          <p class="error-message">{{ error() }}</p>
+        }
+
+        <div class="form-actions">
+          <button mat-button type="button" routerLink="/users">
+            <mat-icon>arrow_back</mat-icon> Cancelar
+          </button>
+          <button mat-raised-button color="primary" type="submit"
+                  [disabled]="form.invalid || loading()">
+            <mat-icon>save</mat-icon>
+            {{ loading() ? 'Guardando...' : (isEdit() ? 'Actualizar' : 'Crear usuario') }}
+          </button>
+        </div>
+
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

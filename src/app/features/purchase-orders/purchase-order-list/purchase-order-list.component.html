@@ -1,0 +1,112 @@
+<div class="page-container">
+  <div class="page-header">
+    <h1 class="page-title">Órdenes de compra</h1>
+    <a mat-raised-button color="primary" routerLink="new">
+      <mat-icon>add</mat-icon> Nueva orden
+    </a>
+  </div>
+
+  <!-- Filtros -->
+  <form [formGroup]="filters" class="filters-row">
+    <mat-form-field appearance="outline">
+      <mat-label>Proveedor</mat-label>
+      <mat-select formControlName="supplier_id">
+        <mat-option value="">Todos</mat-option>
+        @for (s of suppliers(); track s.id) {
+          <mat-option [value]="s.id">{{ s.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Estado</mat-label>
+      <mat-select formControlName="status">
+        <mat-option value="">Todos</mat-option>
+        @for (key of statusKeys; track key) {
+          <mat-option [value]="key">{{ statusLabels[key] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </form>
+
+  <!-- Tabla -->
+  <table mat-table [dataSource]="orders()" class="full-width mat-elevation-z2">
+
+    <ng-container matColumnDef="id">
+      <th mat-header-cell *matHeaderCellDef>N°</th>
+      <td mat-cell *matCellDef="let o"><strong>OC-{{ o.id }}</strong></td>
+    </ng-container>
+
+    <ng-container matColumnDef="supplier">
+      <th mat-header-cell *matHeaderCellDef>Proveedor</th>
+      <td mat-cell *matCellDef="let o">{{ o.supplier?.name }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Estado</th>
+      <td mat-cell *matCellDef="let o">
+        <mat-chip [color]="statusColors[o.status]" highlighted>
+          {{ statusLabels[o.status] }}
+        </mat-chip>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="items">
+      <th mat-header-cell *matHeaderCellDef>Ítems</th>
+      <td mat-cell *matCellDef="let o">{{ o.items_count ?? 0 }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="total">
+      <th mat-header-cell *matHeaderCellDef>Total</th>
+      <td mat-cell *matCellDef="let o">
+        @if (o.total != null) {
+          {{ o.total | currency:'USD':'symbol':'1.0-0' }}
+        } @else {
+          <span class="text-muted">—</span>
+        }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="expected_date">
+      <th mat-header-cell *matHeaderCellDef>Entrega esperada</th>
+      <td mat-cell *matCellDef="let o">
+        @if (o.expected_date) {
+          {{ o.expected_date | date:'dd/MM/yyyy' }}
+        } @else {
+          <span class="text-muted">—</span>
+        }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef>Acciones</th>
+      <td mat-cell *matCellDef="let o">
+        <a mat-icon-button [routerLink]="[o.id]" matTooltip="Ver detalle">
+          <mat-icon>visibility</mat-icon>
+        </a>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns;"></tr>
+
+    @if (!loading() && orders().length === 0) {
+      <tr class="mat-row">
+        <td [colSpan]="columns.length" class="empty-state">
+          <mat-icon>shopping_cart</mat-icon>
+          <p>No hay órdenes de compra registradas</p>
+          <a mat-stroked-button color="primary" routerLink="new">
+            Crear primera orden
+          </a>
+        </td>
+      </tr>
+    }
+  </table>
+
+  <mat-paginator
+    [length]="total()"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="[10, 15, 25]"
+    (page)="onPage($event)"
+    showFirstLastButtons />
+</div>

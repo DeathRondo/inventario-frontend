@@ -1,0 +1,235 @@
+<div class="page-container">
+  @if (loading()) {
+    <p>Cargando orden...</p>
+  }
+
+  @if (order(); as o) {
+    <!-- Encabezado -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Orden OC-{{ o.id }}</h1>
+        <mat-chip [color]="statusColors[o.status]" highlighted>
+          {{ statusLabels[o.status] }}
+        </mat-chip>
+      </div>
+      <a mat-stroked-button routerLink="/purchase-orders">
+        <mat-icon>arrow_back</mat-icon> Volver
+      </a>
+      <a mat-stroked-button color="primary"
+        [routerLink]="['/purchase-orders', o.id, 'labels']">
+        <mat-icon>label</mat-icon> Generar etiquetas
+      </a>
+    </div>
+
+    <!-- Datos generales -->
+    <mat-card class="mb-3">
+      <mat-card-content>
+        <div class="info-grid">
+          <div>
+            <span class="info-label">Proveedor</span>
+            <span class="info-value">{{ o.supplier?.name }}</span>
+          </div>
+          <div>
+            <span class="info-label">Creada por</span>
+            <span class="info-value">{{ o.user?.name }}</span>
+          </div>
+          <div>
+            <span class="info-label">Entrega esperada</span>
+            <span class="info-value">
+              {{ o.expected_date ? (o.expected_date | date:'dd/MM/yyyy') : '—' }}
+            </span>
+          </div>
+          <div>
+            <span class="info-label">Total</span>
+            <span class="info-value">{{ o.total | currency:'USD':'symbol':'1.0-0' }}</span>
+          </div>
+        </div>
+        @if (o.notes) {
+          <div class="notes-block">
+            <span class="info-label">Notas</span>
+            <p>{{ o.notes }}</p>
+          </div>
+        }
+        @if (o.status === 'cancelled' && o.cancellation_reason) {
+          <div class="notes-block cancelled-block">
+            <span class="info-label">Motivo de cancelación</span>
+            <p>{{ o.cancellation_reason }}</p>
+          </div>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Acciones según estado -->
+    @if (!isClosed()) {
+      <div class="action-bar">
+        @if (canConfirm()) {
+          <button mat-raised-button color="primary" (click)="confirm()" [disabled]="saving()">
+            <mat-icon>check_circle</mat-icon> Confirmar orden
+          </button>
+        }
+        @if (canCancel()) {
+          <button mat-stroked-button color="warn" (click)="cancel()" [disabled]="saving()">
+            <mat-icon>cancel</mat-icon> Cancelar orden
+          </button>
+        }
+      </div>
+    }
+
+    <!-- Detalle de productos -->
+    <mat-card class="mb-3">
+      <mat-card-header>
+        <mat-card-title>Productos de la orden</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <table mat-table [dataSource]="o.items ?? []" class="full-width">
+          <ng-container matColumnDef="product">
+            <th mat-header-cell *matHeaderCellDef>Producto</th>
+            <td mat-cell *matCellDef="let it">
+              {{ it.product?.name }}
+              <br><code class="sku-small">{{ it.product?.sku }}</code>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="expected">
+            <th mat-header-cell *matHeaderCellDef>Pedido</th>
+            <td mat-cell *matCellDef="let it">{{ it.expected_qty }}</td>
+          </ng-container>
+          <ng-container matColumnDef="received">
+            <th mat-header-cell *matHeaderCellDef>Recibido</th>
+            <td mat-cell *matCellDef="let it">{{ it.received_qty }}</td>
+          </ng-container>
+          <ng-container matColumnDef="pending">
+            <th mat-header-cell *matHeaderCellDef>Pendiente</th>
+            <td mat-cell *matCellDef="let it">
+              <span [class.text-incoming]="it.pending_qty === 0">{{ it.pending_qty }}</span>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="price">
+            <th mat-header-cell *matHeaderCellDef>Precio unit.</th>
+            <td mat-cell *matCellDef="let it">{{ it.unit_price | currency:'USD':'symbol':'1.0-0' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="subtotal">
+            <th mat-header-cell *matHeaderCellDef>Subtotal</th>
+            <td mat-cell *matCellDef="let it">{{ it.subtotal | currency:'USD':'symbol':'1.0-0' }}</td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="itemColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: itemColumns;"></tr>
+        </table>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Sección de recepción (solo si es recibible) -->
+    @if (canReceive()) {
+      <mat-card class="mb-3 receive-card">
+        <mat-card-header>
+          <mat-card-title>Recibir mercancía</mat-card-title>
+          <span class="spacer"></span>
+          <button mat-stroked-button color="primary" type="button" (click)="fillAllPending()">
+            <mat-icon>done_all</mat-icon> Recibir todo lo pendiente
+          </button>
+        </mat-card-header>
+
+        <mat-card-content>
+          <!-- Panel de escaneo -->
+        <div class="scan-panel">
+          <div class="scan-input-row">
+            <mat-form-field appearance="outline" class="scan-field">
+              <mat-label>Escanear código</mat-label>
+              <input #scanInput matInput
+                    [value]="scanCode()"
+                    (input)="scanCode.set($any($event.target).value)"
+                    (keyup.enter)="onScan()"
+                    placeholder="Escanea o escribe un código y presiona Enter" />
+              <mat-icon matSuffix>qr_code_scanner</mat-icon>
+            </mat-form-field>
+          </div>
+
+          @if (scanError()) {
+            <p class="error-message">{{ scanError() }}</p>
+          }
+
+          <!-- Tarjeta que aparece tras escanear, para confirmar cantidad -->
+          @if (activeScan(); as scan) {
+            <div class="scan-active">
+              <div class="scan-active-info">
+                <mat-icon>inventory_2</mat-icon>
+                <div>
+                  <strong>{{ scan.product.name }}</strong>
+                  <div class="scan-format">
+                    {{ scan.description || 'Unidad' }}
+                    @if (scan.unit_factor > 1) {
+                      <span class="scan-factor">× {{ scan.unit_factor }} uds c/u</span>
+                    }
+                  </div>
+                </div>
+              </div>
+
+              <mat-form-field appearance="outline" class="scan-qty-field">
+                <mat-label>{{ scan.unit_factor > 1 ? 'N° de paquetes' : 'Cantidad' }}</mat-label>
+                <input #scanQtyInput matInput type="number" min="1"
+                      [value]="scanQty()"
+                      (input)="scanQty.set(+$any($event.target).value)"
+                      (keyup.enter)="addScanned()" />
+              </mat-form-field>
+
+              @if (scan.unit_factor > 1) {
+                <span class="scan-total">= {{ scanQty() * scan.unit_factor }} uds</span>
+              }
+
+              <button mat-raised-button color="primary" type="button" (click)="addScanned()">
+                <mat-icon>add</mat-icon> Agregar
+              </button>
+              <button mat-button type="button" (click)="cancelScan()">Cancelar</button>
+            </div>
+          }
+        </div>
+          <form [formGroup]="receiveForm" (ngSubmit)="receive()">
+            <mat-form-field appearance="outline" class="date-field">
+              <mat-label>Fecha de recepción</mat-label>
+              <input matInput [matDatepicker]="picker" formControlName="movement_date" />
+              <mat-datepicker-toggle matIconSuffix [for]="picker" />
+              <mat-datepicker #picker />
+            </mat-form-field>
+
+            <table mat-table [dataSource]="receiveItems.controls" class="full-width" formArrayName="items">
+              <ng-container matColumnDef="product">
+                <th mat-header-cell *matHeaderCellDef>Producto</th>
+                <td mat-cell *matCellDef="let ctrl; let i = index" [formGroupName]="i">
+                  {{ ctrl.get('product_name')?.value }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="pending">
+                <th mat-header-cell *matHeaderCellDef>Pendiente</th>
+                <td mat-cell *matCellDef="let ctrl; let i = index" [formGroupName]="i">
+                  {{ ctrl.get('pending')?.value }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="receive_qty">
+                <th mat-header-cell *matHeaderCellDef>Cantidad a recibir</th>
+                <td mat-cell *matCellDef="let ctrl; let i = index" [formGroupName]="i">
+                  <mat-form-field appearance="outline" class="cell-field cell-narrow">
+                    <input matInput type="number" min="0"
+                           [max]="ctrl.get('pending')?.value"
+                           formControlName="received_qty" />
+                    @if (ctrl.get('received_qty')?.hasError('max')) {
+                      <mat-error>Máx: {{ ctrl.get('pending')?.value }}</mat-error>
+                    }
+                  </mat-form-field>
+                </td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="receiveColumns"></tr>
+              <tr mat-row *matRowDef="let row; columns: receiveColumns;"
+              [class.row-highlight]="row.get('item_id')?.value === highlightedItemId()"></tr>
+            </table>
+
+            <div class="form-actions">
+              <button mat-raised-button color="primary" type="submit" [disabled]="saving()">
+                <mat-icon>inventory</mat-icon>
+                {{ saving() ? 'Registrando...' : 'Registrar recepción' }}
+              </button>
+            </div>
+          </form>
+        </mat-card-content>
+      </mat-card>
+    }
+  }
+</div>

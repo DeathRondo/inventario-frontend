@@ -1,0 +1,62 @@
+<div class="page-container labels-page">
+  <!-- Barra superior: no se imprime -->
+  <div class="page-header no-print">
+    <div>
+      <h1 class="page-title">Etiquetas de la orden</h1>
+      @if (order()) {
+        <p class="subtitle-muted">OC-{{ order()!.id }} — {{ labels().length }} producto(s)</p>
+      }
+    </div>
+    <div class="header-actions">
+      <a mat-stroked-button [routerLink]="['/purchase-orders', order()?.id]">
+        <mat-icon>arrow_back</mat-icon> Volver a la orden
+      </a>
+      <button mat-raised-button color="primary" (click)="print()">
+        <mat-icon>print</mat-icon> Imprimir
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="no-print">Cargando...</p>
+  }
+
+  <!-- Controles de copias: no se imprimen -->
+  @if (labels().length > 0) {
+    <div class="copies-control no-print">
+      <p class="copies-hint">Ajusta cuántas copias imprimir de cada etiqueta:</p>
+      <div class="copies-grid">
+        @for (label of labels(); track label.sku; let i = $index) {
+          <div class="copies-item">
+            <span class="copies-name">{{ label.name }}</span>
+            <mat-form-field appearance="outline" class="copies-field">
+              <mat-label>Copias</mat-label>
+              <input matInput type="number" min="1"
+                     [value]="label.copies"
+                     (input)="updateCopies(i, +$any($event.target).value)" />
+            </mat-form-field>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Zona imprimible: la grilla de etiquetas -->
+  <div class="labels-grid">
+    @for (label of labels(); track label.sku; let i = $index) {
+      @for (copy of copiesArray(label.copies); track copy) {
+        <div class="label-card">
+          <div class="label-name">{{ label.name }}</div>
+          <svg [id]="'barcode-' + i + '-' + copy"></svg>
+        </div>
+      }
+    }
+  </div>
+
+  @if (!loading() && labels().length === 0) {
+    <div class="empty-state no-print">
+      <mat-icon>label_off</mat-icon>
+      <p>Esta orden no tiene productos con código para etiquetar</p>
+    </div>
+  }
+</div>

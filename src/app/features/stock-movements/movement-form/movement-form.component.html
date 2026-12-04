@@ -1,0 +1,65 @@
+<div class="page-container">
+  <mat-card class="form-card">
+    <mat-card-header>
+      <mat-card-title>Registrar movimiento de stock</mat-card-title>
+    </mat-card-header>
+
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Producto</mat-label>
+          <mat-select formControlName="product_id">
+            @for (p of products(); track p.id) {
+              <mat-option [value]="p.id">
+                {{ p.name }} — Stock: {{ p.current_stock }} {{ p.unit }}
+              </mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline">
+            <mat-label>Tipo de movimiento</mat-label>
+            <mat-select formControlName="type">
+              @for (t of typeLabels; track t[0]) {
+                <mat-option [value]="t[0]">{{ t[1] }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Cantidad</mat-label>
+            <input matInput formControlName="quantity" type="number" min="1" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Fecha</mat-label>
+            <input matInput [matDatepicker]="picker" formControlName="movement_date" />
+            <mat-datepicker-toggle matIconSuffix [for]="picker" />
+            <mat-datepicker #picker />
+          </mat-form-field>
+        </div>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>
+            Motivo / observación
+            @if (requiresNotes()) { <span class="required"> (obligatorio para ajustes)</span> }
+          </mat-label>
+          <textarea matInput formControlName="notes" rows="2"></textarea>
+        </mat-form-field>
+
+        @if (error()) {
+          <p class="error-message">{{ error() }}</p>
+        }
+
+        <div class="form-actions">
+          <button mat-button type="button" routerLink="/movements">Cancelar</button>
+          <button mat-raised-button color="primary" type="submit"
+                  [disabled]="form.invalid || loading()">
+            {{ loading() ? 'Registrando...' : 'Registrar movimiento' }}
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>
